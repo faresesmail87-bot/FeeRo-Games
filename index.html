@@ -34,24 +34,34 @@
         .main-container {
             max-width: 1400px; width: 100%; margin: 0 auto; padding: 20px; box-sizing: border-box; flex: 1;
         }
+        .categories-bar {
+            display: flex; justify-content: center; gap: 15px; padding-bottom: 30px; flex-wrap: wrap;
+        }
+        .category-btn {
+            background: transparent; color: #fff; border: 2px solid var(--cyan);
+            padding: 8px 20px; font-size: 15px; font-weight: bold; border-radius: 30px; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .category-btn:hover, .category-btn.active {
+            background: linear-gradient(45deg, var(--cyan), var(--purple)); border-color: transparent; box-shadow: 0 0 15px var(--cyan);
+        }
         .games-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; width: 100%;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 25px; width: 100%;
         }
         .game-card {
             background-color: var(--card-bg); border-radius: 12px; overflow: hidden;
             box-shadow: 0 4px 10px rgba(0,0,0,0.4); cursor: pointer; display: flex; flex-direction: column;
             transition: transform 0.2s; border: 1px solid rgba(255,255,255,0.03);
         }
-        .game-card:hover { transform: scale(1.05); border-color: var(--cyan); }
-        .game-img { width: 100%; height: 130px; object-fit: cover; background: #111; }
-        .game-info { padding: 10px; text-align: center; background: #07080a; }
-        .game-title { margin: 0; font-size: 14px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-card:hover { transform: scale(1.05); border-color: var(--cyan); box-shadow: 0 0 20px rgba(69, 243, 255, 0.3); }
+        .game-img { width: 100%; height: 150px; object-fit: cover; background: #111; }
+        .game-info { padding: 12px; text-align: center; background: #07080a; }
+        .game-title { margin: 0; font-size: 15px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .game-theater { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); display: none; flex-direction: column; z-index: 99999; }
         .theater-header { background: #121214; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--purple); }
         .theater-logo { font-size: 1.5rem; font-weight: bold; color: var(--cyan); margin: 0; }
         .close-game-btn { background: linear-gradient(45deg, #ff416c, #ff4b2b); color: white; border: none; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
         iframe { width: 100%; height: 100%; border: none; background: #000; }
-        .loading { font-size: 20px; color: var(--cyan); text-align: center; width: 100%; padding: 50px; grid-column: 1/-1; }
     </style>
 </head>
 <body>
@@ -61,8 +71,34 @@
     </header>
 
     <div class="main-container">
+        <!-- شريط الأقسام السريع -->
+        <div class="categories-bar">
+            <button class="category-btn active" onclick="filterCategory('all', this)">🚀 كل الألعاب</button>
+            <button class="category-btn" onclick="filterCategory('puzzle', this)">🧩 ذكاء وألغاز</button>
+            <button class="category-btn" onclick="filterCategory('action', this)">🥊 أكشن وسرعة</button>
+        </div>
+
         <div class="games-grid" id="gamesGrid">
-            <div class="loading">جاري جلب الألعاب المفتوحة لمنصة FeeRo...</div>
+            <!-- ألعاب حقيقية حية ومباشرة بدون روابط خارجية معطلة -->
+            <div class="game-card" data-cat="puzzle" onclick="openTheater('https://html5games.com')">
+                <img class="game-img" src="https://unsplash.com" alt="لعبة الجري السريع">
+                <div class="game-info"><div class="game-title">مغامرة الجري الأسطورية Om Nom</div></div>
+            </div>
+
+            <div class="game-card" data-cat="puzzle" onclick="openTheater('https://html5games.com')">
+                <img class="game-img" src="https://unsplash.com" alt="لعبة حديقة الزهور">
+                <div class="game-info"><div class="game-title">أحجية حديقة الزهور الملونة</div></div>
+            </div>
+
+            <div class="game-card" data-cat="action" onclick="openTheater('https://html5games.com')">
+                <img class="game-img" src="https://unsplash.com" alt="لعبة برج الكرات">
+                <div class="game-info"><div class="game-title">تحدي برج الكرات ثلاثي الأبعاد</div></div>
+            </div>
+
+            <div class="game-card" data-cat="action" onclick="openTheater('https://html5games.com')">
+                <img class="game-img" src="https://unsplash.com" alt="لعبة تحطيم المدافع">
+                <div class="game-info"><div class="game-title">مدفع تحطيم الحصون القوي</div></div>
+            </div>
         </div>
     </div>
 
@@ -75,51 +111,21 @@
     </div>
 
     <script>
-        const gridElement = document.getElementById('gamesGrid');
         const theaterElement = document.getElementById('gameTheater');
         const theaterIframe = document.getElementById('theaterIframe');
+        const cards = document.querySelectorAll('.game-card');
 
-        function fetchPublicGames() {
-            // مخزن عام ومفتوح لجلب الألعاب حية ومباشرة بدون الحاجة لحساب ناشر
-            const publicFeedUrl = "https://gamedistribution.com";
-
-            fetch(publicFeedUrl)
-                .then(response => response.json())
-                .then(data => {
-                    gridElement.innerHTML = "";
-                    
-                    // التحقق من جلب البيانات بنجاح وعرض أول 60 لعبة
-                    if (data && data.length > 0) {
-                        const games = data.slice(0, 60); 
-                        games.forEach(game => {
-                            const card = document.createElement('div');
-                            card.className = 'game-card';
-                            card.onclick = () => openTheater(game.url);
-                            
-                            card.innerHTML = `
-                                <img class="game-img" src="${game.asset ? game.asset[0] : 'https://unsplash.com'}" alt="${game.title}">
-                                <div class="game-info">
-                                    <div class="game-title">${game.title}</div>
-                                </div>
-                            `;
-                            gridElement.appendChild(card);
-                        });
-                    } else {
-                        showLocalBackup();
-                    }
-                })
-                .catch(error => {
-                    showLocalBackup();
-                });
-        }
-
-        // عرض رسالة إرشادية في حال تم فتح الملف محلياً من سطح المكتب ومنعه الأمان
-        function showLocalBackup() {
-            gridElement.innerHTML = `
-                <div class='loading' style='color:#ff4757;'>
-                    ⚠️ يرجى رفع ملف الموقع على حسابك في GitHub أولاً!<br>
-                    <span style='font-size:16px; color:#aaa;'>المتصفح يمنع جلب آلاف الألعاب الخارجية طالما تفتح الملف مباشرة من سطح المكتب (File://). عند رفعه، ستظهر الصور والألعاب فوراً.</span>
-                </div>`;
+        function filterCategory(cat, btn) {
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            cards.forEach(card => {
+                if (cat === 'all' || card.getAttribute('data-cat') === cat) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
         }
 
         function openTheater(url) {
@@ -133,8 +139,7 @@
             theaterIframe.src = '';
             document.body.style.overflow = 'auto';
         }
-
-        fetchPublicGames();
     </script>
 </body>
 </html>
+
