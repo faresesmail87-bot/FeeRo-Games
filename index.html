@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة ألعاب FeeRo العالمية</title>
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --card-bg: #1f2833;
+            --cyan: #45f3ff;
+            --purple: #8a2be2;
+            --text-color: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 0;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        header {
+            background: linear-gradient(135deg, #121214 0%, #1a1128 100%);
+            border-bottom: 2px solid var(--purple);
+            padding: 20px; text-align: center;
+            box-shadow: 0 4px 15px rgba(138, 43, 226, 0.3);
+        }
+        .logo {
+            font-size: 3rem; font-weight: 900; margin: 0;
+            background: linear-gradient(45deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .main-container {
+            max-width: 1400px; width: 100%; margin: 0 auto; padding: 20px; box-sizing: border-box; flex: 1;
+        }
+        .games-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; width: 100%;
+        }
+        .game-card {
+            background-color: var(--card-bg); border-radius: 12px; overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4); cursor: pointer; display: flex; flex-direction: column;
+            transition: transform 0.2s; border: 1px solid rgba(255,255,255,0.03);
+        }
+        .game-card:hover { transform: scale(1.05); border-color: var(--cyan); }
+        .game-img { width: 100%; height: 130px; object-fit: cover; background: #111; }
+        .game-info { padding: 10px; text-align: center; background: #07080a; }
+        .game-title { margin: 0; font-size: 14px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .game-theater { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); display: none; flex-direction: column; z-index: 99999; }
+        .theater-header { background: #121214; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--purple); }
+        .theater-logo { font-size: 1.5rem; font-weight: bold; color: var(--cyan); margin: 0; }
+        .close-game-btn { background: linear-gradient(45deg, #ff416c, #ff4b2b); color: white; border: none; padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+        iframe { width: 100%; height: 100%; border: none; background: #000; }
+        .loading { font-size: 20px; color: var(--cyan); text-align: center; width: 100%; padding: 50px; grid-column: 1/-1; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1 class="logo">FeeRo Games</h1>
+    </header>
+
+    <div class="main-container">
+        <div class="games-grid" id="gamesGrid">
+            <div class="loading">جاري جلب الألعاب المفتوحة لمنصة FeeRo...</div>
+        </div>
+    </div>
+
+    <div class="game-theater" id="gameTheater">
+        <div class="theater-header">
+            <h2 class="theater-logo">أنت تلعب الآن على FeeRo Games 🎮</h2>
+            <button class="close-game-btn" onclick="closeTheater()">الخروج ✕</button>
+        </div>
+        <iframe id="theaterIframe" src="" allowfullscreen></iframe>
+    </div>
+
+    <script>
+        const gridElement = document.getElementById('gamesGrid');
+        const theaterElement = document.getElementById('gameTheater');
+        const theaterIframe = document.getElementById('theaterIframe');
+
+        function fetchPublicGames() {
+            // مخزن عام ومفتوح لجلب الألعاب حية ومباشرة بدون الحاجة لحساب ناشر
+            const publicFeedUrl = "https://gamedistribution.com";
+
+            fetch(publicFeedUrl)
+                .then(response => response.json())
+                .then(data => {
+                    gridElement.innerHTML = "";
+                    
+                    // التحقق من جلب البيانات بنجاح وعرض أول 60 لعبة
+                    if (data && data.length > 0) {
+                        const games = data.slice(0, 60); 
+                        games.forEach(game => {
+                            const card = document.createElement('div');
+                            card.className = 'game-card';
+                            card.onclick = () => openTheater(game.url);
+                            
+                            card.innerHTML = `
+                                <img class="game-img" src="${game.asset ? game.asset[0] : 'https://unsplash.com'}" alt="${game.title}">
+                                <div class="game-info">
+                                    <div class="game-title">${game.title}</div>
+                                </div>
+                            `;
+                            gridElement.appendChild(card);
+                        });
+                    } else {
+                        showLocalBackup();
+                    }
+                })
+                .catch(error => {
+                    showLocalBackup();
+                });
+        }
+
+        // عرض رسالة إرشادية في حال تم فتح الملف محلياً من سطح المكتب ومنعه الأمان
+        function showLocalBackup() {
+            gridElement.innerHTML = `
+                <div class='loading' style='color:#ff4757;'>
+                    ⚠️ يرجى رفع ملف الموقع على حسابك في GitHub أولاً!<br>
+                    <span style='font-size:16px; color:#aaa;'>المتصفح يمنع جلب آلاف الألعاب الخارجية طالما تفتح الملف مباشرة من سطح المكتب (File://). عند رفعه، ستظهر الصور والألعاب فوراً.</span>
+                </div>`;
+        }
+
+        function openTheater(url) {
+            theaterIframe.src = url;
+            theaterElement.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTheater() {
+            theaterElement.style.display = 'none';
+            theaterIframe.src = '';
+            document.body.style.overflow = 'auto';
+        }
+
+        fetchPublicGames();
+    </script>
+</body>
+</html>
